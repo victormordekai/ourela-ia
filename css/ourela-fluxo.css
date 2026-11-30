@@ -1,0 +1,141 @@
+/* =========================================================
+   OURELA-IA · sections "A mesa desconectada" e "Como funciona"
+   V001.0.0 · 30.11.2026 · VMORDEKAI-IA
+   Usa os tokens de css/ourela.css (--copper, --copper2, --line…).
+   Prefixos:
+   .mx- → section #mesa       (cada um com a sua IA × com OURELA-IA)
+   .fx- → section #como-funciona (agente caminhando de sala em sala)
+   Comportamento: js/ourela-fluxo.js
+   ========================================================= */
+
+/* ---------- comum ---------- */
+.mx, .fx{ position:relative; overflow:hidden; }
+.mx svg, .fx svg{ display:block; width:100%; height:auto; font-family:Inter,Arial,sans-serif; }
+.mx-stage, .fx-stage{ border:1px solid var(--line); background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.006)); }
+
+/* ---------- 02 · A mesa desconectada ---------- */
+.mx{ background:#0d0c0b; border-top:1px solid rgba(189,116,68,.12); border-bottom:1px solid rgba(189,116,68,.12); }
+.mx-grid{ display:grid; grid-template-columns:.9fr 1.1fr; gap:5vw; align-items:center; }
+.mx-copy h2{ font-size:clamp(2.4rem,4.6vw,4.3rem); line-height:1.02; letter-spacing:-.07em; font-weight:400; margin:18px 0 26px; }
+.mx-copy h2 em{ font-style:normal; color:var(--copper2); }
+.mx-copy p{ color:var(--muted); line-height:1.85; font-size:.95rem; margin:0 0 16px; max-width:520px; }
+.mx-copy p b{ color:#eee5dd; font-weight:500; }
+
+.mx-toggle{ display:inline-flex; gap:4px; padding:4px; margin:14px 0 4px; border:1px solid var(--line); border-radius:999px; background:#090909; }
+.mx-toggle button{ font:inherit; font-size:.74rem; font-weight:600; letter-spacing:.01em; padding:11px 18px; border-radius:999px; border:0; background:transparent; color:#b9afa7; cursor:pointer; transition:background .3s,color .3s; }
+.mx-toggle button[aria-pressed="true"]{ background:linear-gradient(135deg,#8a4826,#bd7444); color:#fff; }
+.mx-toggle button:focus-visible{ outline:2px solid #f0b58a; outline-offset:2px; }
+
+.mx-stage{ padding:10px; }
+.mx-counters{ display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line); }
+.mx-counters div{ padding:16px 18px; }
+.mx-counters div + div{ border-left:1px solid var(--line); }
+.mx-counters small{ display:block; font-size:.58rem; letter-spacing:.16em; text-transform:uppercase; color:#a99f97; }
+.mx-counters b{ display:block; margin-top:6px; font-size:1.6rem; font-weight:400; letter-spacing:-.04em; color:#f3eee9; transition:color .3s; }
+.mx-counters .is-bad b{ color:#c98a6e; }
+.mx-counters .is-good b{ color:var(--copper2); }
+.mx-caption{ margin:0; padding:14px 18px; border-top:1px solid var(--line); font-size:.8rem; line-height:1.6; color:#c5bcb4; min-height:3.4em; }
+
+/* svg da mesa */
+.mx-table{ fill:rgba(189,116,68,.05); stroke:rgba(224,164,119,.28); stroke-width:1.2; }
+.mx-seat rect{ fill:#121110; stroke:rgba(224,164,119,.35); stroke-width:1; transition:stroke .3s; }
+.mx-seat .mx-role{ fill:#f3eee9; font-size:15px; font-weight:500; letter-spacing:-.02em; }
+.mx-seat .mx-ai{ fill:#a99f97; font-size:11px; letter-spacing:.06em; }
+.mx-seat.is-active rect{ stroke:var(--copper2); }
+.mx-wire{ stroke:rgba(224,164,119,.0); stroke-width:1.3; stroke-dasharray:4 6; transition:stroke .6s; }
+.mx.is-on .mx-wire{ stroke:rgba(224,164,119,.45); animation:mx-dash 1.4s linear infinite; }
+.mx-hub{ opacity:0; transform-origin:320px 210px; transform:scale(.6); transition:opacity .6s, transform .6s cubic-bezier(.2,.8,.2,1); }
+.mx.is-on .mx-hub{ opacity:1; transform:scale(1); }
+.mx-hub circle{ fill:#1a1410; stroke:var(--copper2); stroke-width:1.4; }
+.mx-hub .mx-hub-ring{ fill:none; stroke:rgba(224,164,119,.35); }
+.mx-hub text{ fill:#f3eee9; font-size:11px; font-weight:600; letter-spacing:.12em; }
+.mx-hub .mx-hub-dia{ fill:var(--copper2); font-size:15px; letter-spacing:0; }
+.mx-hub.is-pulse .mx-hub-ring{ animation:mx-ring .7s ease-out; }
+.mx-dot{ fill:var(--copper2); }
+.mx-dot.is-lost{ fill:#8f857e; }
+.mx-x{ fill:#c98a6e; font-size:16px; font-weight:600; }
+@keyframes mx-dash{ to{ stroke-dashoffset:-20; } }
+@keyframes mx-ring{ from{ opacity:1; transform:scale(1); } to{ opacity:0; transform:scale(1.9); } }
+
+/* ---------- 03 · Como funciona ---------- */
+.fx{ background:#0a0a0a; }
+.fx-layout{ display:grid; grid-template-columns:1fr 300px; gap:14px; align-items:stretch; }
+.fx-stage{ padding:10px; }
+.fx-room rect.fx-wall{ fill:#121110; stroke:rgba(224,164,119,.28); stroke-width:1.2; transition:stroke .4s, fill .4s; }
+.fx-room.is-here rect.fx-wall{ stroke:var(--copper2); fill:#1a1410; }
+.fx-room .fx-num{ fill:var(--copper2); font-size:11px; font-weight:600; letter-spacing:.16em; }
+.fx-room .fx-name{ fill:#f3eee9; font-size:19px; font-weight:500; letter-spacing:-.03em; }
+.fx-room .fx-who{ fill:#8f857e; font-size:11px; letter-spacing:.04em; }
+.fx-room .fx-person{ fill:#3a332e; stroke:#6d625a; stroke-width:1; transition:fill .4s; }
+.fx-room.is-here .fx-person{ fill:#8a4826; stroke:var(--copper2); }
+.fx-door{ fill:#0a0a0a; }
+.fx-corridor{ fill:rgba(189,116,68,.045); stroke:rgba(224,164,119,.14); stroke-dasharray:3 7; }
+.fx-trail{ fill:none; stroke:rgba(224,164,119,.35); stroke-width:1.4; stroke-dasharray:2 6; }
+.fx-agent .fx-body{ fill:url(#fx-cobre); stroke:#f7c9a3; stroke-width:1.2; }
+.fx-agent .fx-mark{ fill:#fff; font-size:12px; font-weight:700; }
+.fx-card rect{ fill:#f3eee9; }
+.fx-card text{ fill:#100c09; font-size:12px; font-weight:600; letter-spacing:-.01em; }
+.fx-card .fx-ico{ fill:none; stroke:#8a4826; stroke-width:1.5; }
+.fx-card{ transition:opacity .35s; }
+.fx-card.is-swap{ opacity:0; }
+
+.fx-log{ border:1px solid var(--line); background:#0d0c0b; display:flex; flex-direction:column; }
+.fx-log header{ display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); font-size:.6rem; letter-spacing:.18em; text-transform:uppercase; color:var(--copper2); font-weight:600; }
+.fx-log ol{ list-style:none; margin:0; padding:6px 0; flex:1; }
+.fx-log li{ padding:10px 16px; font-size:.76rem; line-height:1.5; color:#c5bcb4; border-bottom:1px solid rgba(255,255,255,.05); animation:fx-in .5s ease both; }
+.fx-log li time{ display:block; font-size:.6rem; letter-spacing:.12em; color:#8f857e; text-transform:uppercase; margin-bottom:2px; }
+.fx-log li b{ color:#f3eee9; font-weight:500; }
+.fx-log footer{ padding:14px 16px; border-top:1px solid var(--line); font-size:.72rem; line-height:1.55; color:#a99f97; }
+.fx-legend{ display:flex; flex-wrap:wrap; gap:22px; margin-top:16px; font-size:.7rem; color:#a99f97; }
+.fx-legend span{ display:inline-flex; align-items:center; gap:8px; }
+.fx-legend i{ width:12px; height:12px; border:1.5px solid var(--copper2); display:inline-block; }
+.fx-legend i.is-agent{ border-radius:50%; background:linear-gradient(135deg,#8a4826,#bd7444); border-color:#f7c9a3; }
+.fx-legend i.is-person{ border-radius:50%; background:#8a4826; }
+.fx-foot{ display:flex; align-items:center; justify-content:space-between; gap:28px; flex-wrap:wrap; margin-top:38px; padding-top:28px; border-top:1px solid var(--line); }
+.fx-foot p{ margin:0; max-width:640px; font-size:1.15rem; line-height:1.5; letter-spacing:-.02em; color:#eee5dd; }
+.fx-foot p em{ font-style:normal; color:var(--copper2); }
+@keyframes fx-in{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
+
+/* lista textual para leitores de tela e para quem prefere sem movimento */
+.fx-steps-text{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* ---------- responsivo ---------- */
+@media(max-width:980px){
+  .mx-grid{ grid-template-columns:1fr; gap:30px; }
+  .fx-layout{ grid-template-columns:1fr; }
+  .fx-log ol{ max-height:260px; overflow:hidden; }
+}
+@media(max-width:700px){
+  .mx-toggle{ display:flex; }
+  .mx-toggle button{ flex:1; padding:11px 10px; }
+  .mx-counters b{ font-size:1.3rem; }
+  .mx-seat .mx-role{ font-size:22px; }
+  .mx-seat .mx-ai{ font-size:15px; letter-spacing:.02em; }
+  .mx-hub text{ font-size:13px; letter-spacing:.06em; }
+  .mx-hub .mx-hub-dia{ font-size:18px; }
+  .mx-toggle button{ font-size:.68rem; }
+  .fx-foot p{ font-size:1rem; }
+}
+@media(prefers-reduced-motion:reduce){
+  .mx.is-on .mx-wire{ animation:none; }
+  .fx-log li{ animation:none; }
+}
+
+/* ---------- 04 · Escada (dados dispersos → escalada) ----------
+   .ex- → section #escada */
+.ex{ background:#0d0c0b; border-top:1px solid rgba(189,116,68,.12); border-bottom:1px solid rgba(189,116,68,.12); position:relative; overflow:hidden; }
+.ex-grid{ display:grid; grid-template-columns:.85fr 1.15fr; gap:5vw; align-items:center; }
+.ex-copy h2{ font-size:clamp(2.4rem,4.6vw,4.3rem); line-height:1.02; letter-spacing:-.07em; font-weight:400; margin:18px 0 26px; }
+.ex-copy h2 em{ font-style:normal; color:var(--copper2); }
+.ex-copy p{ color:var(--muted); line-height:1.85; font-size:.95rem; margin:0 0 16px; max-width:520px; }
+.ex-stage{ border:1px solid var(--line); background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.006)); padding:10px; }
+.ex svg{ display:block; width:100%; height:auto; font-family:Inter,Arial,sans-serif; }
+.ex-axis{ stroke:rgba(224,164,119,.25); stroke-width:1; }
+.ex-bar{ fill:#2a2420; stroke:rgba(224,164,119,.25); stroke-width:1; transition:fill .8s; }
+.ex.is-ordered .ex-bar{ fill:rgba(189,116,68,.22); stroke:rgba(224,164,119,.55); }
+.ex-bar.is-lit{ fill:rgba(224,164,119,.45) !important; }
+.ex-agent .fx-body{ fill:url(#ex-cobre); stroke:#f7c9a3; stroke-width:1.2; }
+.ex-agent .fx-mark{ fill:#fff; font-size:11px; font-weight:700; }
+.ex-label{ fill:#a99f97; font-size:11px; letter-spacing:.14em; }
+.ex-state{ margin:0; padding:14px 18px; border-top:1px solid var(--line); font-size:.8rem; color:#c5bcb4; min-height:3.2em; }
+@media(max-width:980px){ .ex-grid{ grid-template-columns:1fr; gap:30px; } }
