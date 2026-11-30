@@ -53,7 +53,8 @@
 .mx-hub.is-pulse .mx-hub-ring{ animation:mx-ring .7s ease-out; }
 .mx-dot{ fill:var(--copper2); }
 .mx-dot.is-lost{ fill:#8f857e; }
-.mx-x{ fill:#c98a6e; font-size:16px; font-weight:600; }
+.mx-x{ fill:#c98a6e; font-size:24px; font-weight:600; }
+.mx-dot.is-lost{ stroke:#c98a6e; stroke-width:1.5; }
 @keyframes mx-dash{ to{ stroke-dashoffset:-20; } }
 @keyframes mx-ring{ from{ opacity:1; transform:scale(1); } to{ opacity:0; transform:scale(1.9); } }
 
@@ -139,3 +140,12 @@
 .ex-label{ fill:#a99f97; font-size:11px; letter-spacing:.14em; }
 .ex-state{ margin:0; padding:14px 18px; border-top:1px solid var(--line); font-size:.8rem; color:#c5bcb4; min-height:3.2em; }
 @media(max-width:980px){ .ex-grid{ grid-template-columns:1fr; gap:30px; } }
+
+/* ---------- interação no quadro ----------
+   normal: segurar pausa · movimento reduzido: toque avança */
+.anim-quadro{ position:relative; touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:grab; outline:none; }
+.anim-quadro:focus-visible{ box-shadow:0 0 0 2px #f0b58a; }
+.anim-quadro.is-paused{ cursor:grabbing; }
+.anim-dica{ position:absolute; top:10px; right:12px; z-index:2; padding:6px 10px; border-radius:999px; background:rgba(9,9,9,.72); border:1px solid var(--line); font-size:.58rem; letter-spacing:.12em; text-transform:uppercase; color:#a99f97; pointer-events:none; transition:color .3s, border-color .3s; }
+.anim-quadro.is-paused .anim-dica{ color:var(--copper2); border-color:rgba(224,164,119,.6); }
+@media(prefers-reduced-motion:reduce){ .anim-quadro{ cursor:pointer; } }

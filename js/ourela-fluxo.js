@@ -35,17 +35,46 @@
   }
 
   /* relógio da cena: anda só quando a section está visível */
+  /* Interação no quadro (.anim-quadro dentro da section):
+     - movimento normal: segurar o mouse ou o dedo pausa; soltar retoma.
+     - movimento reduzido (preferência do sistema): cada toque, clique
+       ou Enter avança um passo da animação.                          */
   function relogio(raiz) {
-    const s = { visivel: false, fila: [], geracao: 0 };
+    const s = { visivel: false, fila: [], geracao: 0, segurado: false, toques: [] };
+    const quadro = raiz.querySelector('.anim-quadro');
+    const libera = () => { if (s.visivel && !s.segurado) s.fila.splice(0).forEach(f => f()); };
+    s.nova = () => { s.toques.length = 0; return ++s.geracao; };
+    s.passo = () => REDUZIR ? new Promise(res => s.toques.push(res)) : Promise.resolve();
+    if (quadro) {
+      quadro.tabIndex = 0;
+      const dica = document.createElement('span');
+      dica.className = 'anim-dica';
+      dica.textContent = REDUZIR ? 'Toque no quadro para avançar' : 'Segure para pausar';
+      quadro.appendChild(dica);
+      quadro.setAttribute('aria-label', REDUZIR ? 'Animação: toque ou pressione Enter para avançar' : 'Animação: segure para pausar, ou pressione Enter');
+      const pausa = v => { s.segurado = v; quadro.classList.toggle('is-paused', v); dica.textContent = v ? 'Pausado · solte para continuar' : 'Segure para pausar'; if (!v) libera(); };
+      const avanca = () => { const f = s.toques.shift(); if (f) f(); };
+      if (REDUZIR) {
+        quadro.addEventListener('click', avanca);
+      } else {
+        quadro.addEventListener('pointerdown', e => { if (e.button === 0) pausa(true); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => quadro.addEventListener(ev, () => pausa(false)));
+      }
+      quadro.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        REDUZIR ? avanca() : pausa(!s.segurado);
+      });
+    }
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(es => {
         s.visivel = es[0].isIntersecting;
-        if (s.visivel) s.fila.splice(0).forEach(f => f());
+        libera();
       }, { threshold: .15 }).observe(raiz);
     } else s.visivel = true;
     s.quadro = () => new Promise(res => {
       const vai = () => requestAnimationFrame(res);
-      s.visivel ? vai() : s.fila.push(vai);
+      s.visivel && !s.segurado ? vai() : s.fila.push(vai);
     });
     s.tween = async (ms, fn, curva = ease) => {
       let passado = 0, antes = await s.quadro();
@@ -133,7 +162,7 @@
     }
 
     async function ponto(de, ate, ms, perdido) {
-      const c = el('circle', { r: 6, class: 'mx-dot' + (perdido ? ' is-lost' : ''), cx: de.x, cy: de.y }, camadaPontos);
+      const c = el('circle', { r: perdido ? 11 : 7, class: 'mx-dot' + (perdido ? ' is-lost' : ''), cx: de.x, cy: de.y }, camadaPontos);
       await r.tween(ms, t => { c.setAttribute('cx', lerp(de.x, ate.x, t)); c.setAttribute('cy', lerp(de.y, ate.y, t)); });
       return c;
     }
@@ -143,45 +172,46 @@
       assentos[m.de].classList.add('is-active');
       legenda.textContent = m.txt;
       const meio = { x: lerp(A.x, B.x, .45), y: lerp(A.y, B.y, .45) };
-      const c = await ponto(A, meio, 900, true);
+      const c = await ponto(A, meio, 700, true);
       if (g !== r.geracao) return;
-      const x = el('text', { x: meio.x, y: meio.y + 5, 'text-anchor': 'middle', class: 'mx-x' }, camadaPontos);
+      const x = el('text', { x: meio.x, y: meio.y + 8, 'text-anchor': 'middle', class: 'mx-x' }, camadaPontos);
       x.textContent = '✕';
       perdidas++; if (m.rep) repetidas++; placar();
-      await r.tween(700, t => { c.setAttribute('opacity', 1 - t); x.setAttribute('opacity', 1 - t * .9); });
+      await r.tween(650, t => { c.setAttribute('opacity', 1 - t); x.setAttribute('opacity', 1 - t * .9); });
       c.remove(); x.remove();
       assentos[m.de].classList.remove('is-active');
-      await r.espera(1600);
+      await r.espera(1100);
     }
 
     async function mensagemCom(m, g) {
       const A = lugares[m.de];
       assentos[m.de].classList.add('is-active');
       legenda.textContent = m.txt;
-      const c = await ponto(A, HUB, 800, false);
+      const c = await ponto(A, HUB, 620, false);
       if (g !== r.geracao) return;
       c.remove();
       hub.classList.remove('is-pulse'); void hub.getBBox(); hub.classList.add('is-pulse');
       registradas++; placar();
       await Promise.all(m.para.map(async i => {
-        const d = await ponto(HUB, lugares[i], 800, false);
+        const d = await ponto(HUB, lugares[i], 620, false);
         assentos[i].classList.add('is-active');
         d.remove();
       }));
-      await r.espera(1800);
+      await r.espera(1250);
       assentos.forEach(a => a.classList.remove('is-active'));
     }
 
     async function ciclo() {
-      const g = ++r.geracao;
+      const g = r.nova();
       while (g === r.geracao) {
         const roteiro = ligado ? roteiroCom : roteiroSem;
         for (const m of roteiro) {
+          await r.passo();
           if (g !== r.geracao) return;
           await (ligado ? mensagemCom(m, g) : mensagemSem(m, g));
         }
         if (g !== r.geracao) return;
-        if (automatico) { await r.espera(800); if (g !== r.geracao) return; modo(!ligado); }
+        if (automatico && !REDUZIR) { await r.espera(600); if (g !== r.geracao) return; modo(!ligado); }
       }
     }
 
@@ -189,12 +219,12 @@
       automatico = false;
       modo(b.dataset.modo === 'com');
       assentos.forEach(a => a.classList.remove('is-active'));
-      if (REDUZIR) { legenda.textContent = (ligado ? roteiroCom : roteiroSem)[0].txt; return; }
+      legenda.textContent = REDUZIR ? 'Toque no quadro para ver a próxima situação.' : '';
       ciclo();
     }));
 
     modo(false);
-    if (REDUZIR) { legenda.textContent = roteiroSem[0].txt; return; }
+    if (REDUZIR) legenda.textContent = 'Toque no quadro para ver a próxima situação.';
     ciclo();
   }
 
@@ -322,28 +352,29 @@
 
     async function trocarCarga(i) {
       carta.classList.add('is-swap');
-      await r.espera(350);
+      await r.espera(280);
       carregar(i);
       posicionar(G.salas[i].parada);
       carta.classList.remove('is-swap');
     }
 
     async function ciclo() {
-      const g = ++r.geracao;
+      const g = r.nova();
       while (g === r.geracao) {
         lista.replaceChildren();
         trilha.setAttribute('points', '');
         agente.setAttribute('opacity', 1); carta.setAttribute('opacity', 1);
         carregar(0); posicionar(G.salas[0].parada); aqui(0); anotar(0);
-        await r.espera(1500);
+        await r.espera(1100);
         for (let i = 0; i < salas.length - 1; i++) {
+          await r.passo();
           if (g !== r.geracao) return;
           const pts = caminho(i, i + 1);
           const feitos = [pts[0]];
           for (let k = 1; k < pts.length; k++) {
             const a = pts[k - 1], b = pts[k];
             const dist = Math.hypot(b.x - a.x, b.y - a.y);
-            await r.tween(Math.max(260, dist * 5.5), t => {
+            await r.tween(Math.max(200, dist * 4.2), t => {
               const p = { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) };
               posicionar(p);
               trilha.setAttribute('points', [...feitos, p].map(q => `${q.x},${q.y}`).join(' '));
@@ -353,26 +384,20 @@
           }
           aqui(i + 1); anotar(i + 1);
           await trocarCarga(i + 1);
-          await r.espera(2600);
+          await r.espera(1900);
           trilha.setAttribute('points', '');
         }
         if (g !== r.geracao) return;
         anotar(5);
-        await r.espera(3200);
+        await r.espera(2400);
+        await r.passo();
         await r.tween(600, t => { agente.setAttribute('opacity', 1 - t); carta.setAttribute('opacity', 1 - t); });
       }
     }
 
-    function parado() {
-      lista.replaceChildren();
-      registros.slice(0, 3).forEach((_, i) => anotar(i));
-      carregar(2); posicionar(G.salas[2].parada); aqui(2);
-    }
-
     montar();
-    if (REDUZIR) { parado(); }
-    else ciclo();
-    celular.addEventListener('change', () => { r.geracao++; montar(); REDUZIR ? parado() : ciclo(); });
+    ciclo();
+    celular.addEventListener('change', () => { r.nova(); montar(); ciclo(); });
   }
 
   /* =======================================================
@@ -405,7 +430,7 @@
     const chao = { x: 22, y: BASE - 13 };
 
     async function pulo(ag, de, ate) {
-      await r.tween(420, t => {
+      await r.tween(330, t => {
         const x = lerp(de.x, ate.x, t), y = lerp(de.y, ate.y, t) - Math.sin(Math.PI * t) * 26;
         ag.setAttribute('transform', `translate(${x} ${y})`);
       }, t => t);
@@ -426,37 +451,33 @@
     }
 
     async function ciclo() {
-      const g = ++r.geracao;
+      const g = r.nova();
       while (g === r.geracao) {
         raiz.classList.remove('is-ordered');
         agentes.forEach(a => { a.setAttribute('opacity', 0); a.setAttribute('transform', `translate(${chao.x} ${chao.y})`); });
         const soltas = barras.map((_, i) => solta(i));
         barras.forEach((b, i) => pintar(b, soltas[i]));
         estado.textContent = 'Antes: informação solta, cada uma num lugar e de um tamanho.';
-        await r.espera(1800);
+        await r.espera(1300);
+        await r.passo();
         if (g !== r.geracao) return;
         estado.textContent = 'A OURELA-IA organiza: cada registro vira um degrau.';
         raiz.classList.add('is-ordered');
-        await r.tween(1500, t => barras.forEach((b, i) => {
+        await r.tween(1200, t => barras.forEach((b, i) => {
           const a = soltas[i], o = ordem(i);
           pintar(b, { x: lerp(a.x, o.x, t), y: lerp(a.y, o.y, t), h: lerp(a.h, o.h, t) });
         }));
         if (g !== r.geracao) return;
+        await r.passo();
         estado.textContent = 'Os agentes sobem a partir do que já foi feito, sem recomeçar do zero.';
-        await Promise.all(agentes.map((a, k) => subir(a, k * 900, g)));
+        await Promise.all(agentes.map((a, k) => subir(a, k * 700, g)));
         if (g !== r.geracao) return;
-        await r.espera(2600);
-        await r.tween(600, t => agentes.forEach(a => a.setAttribute('opacity', 1 - t)));
+        await r.espera(1900);
+        await r.passo();
+        await r.tween(500, t => agentes.forEach(a => a.setAttribute('opacity', 1 - t)));
       }
     }
 
-    if (REDUZIR) {
-      raiz.classList.add('is-ordered');
-      barras.forEach((b, i) => pintar(b, ordem(i)));
-      [7, 5, 3].forEach((i, k) => { const p = topo(i); agentes[k].setAttribute('transform', `translate(${p.x} ${p.y})`); });
-      estado.textContent = 'Cada registro vira um degrau. Os agentes sobem a partir do que já foi feito.';
-      return;
-    }
     ciclo();
   }
 
